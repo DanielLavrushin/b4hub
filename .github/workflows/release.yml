@@ -71,10 +71,16 @@ jobs:
         env:
           DESCRIBE: ${{ steps.source.outputs.describe }}
           SHA: ${{ steps.source.outputs.sha }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          NOTES=$(awk '/^## \[/{if (found++) exit} found {print}' b4/hub/CHANGELOG.md)
-          if ! printf '%s\n' "$NOTES" | head -n1 | grep -q "\[$VERSION\]"; then
-            echo "hub/CHANGELOG.md in b4 ref '$DESCRIBE' has no entry for $VERSION at the top" >&2
+          BASE=$(printf '%s' "$VERSION" | sed -E 's/-?(alpha|beta|rc|dev).*$//')
+          block() { awk -v h="## [$1]" 'index($0, "## [") == 1 { if (found) exit; if (index($0, h) == 1) found = 1 } found { print }' b4/hub/CHANGELOG.md; }
+          NOTES=$(block "$BASE")
+          if [ -z "$NOTES" ] && { [ "$BASE" != "$VERSION" ] || [ "$PRERELEASE" = "true" ]; }; then
+            NOTES=$(block Unreleased | sed "1s/.*/## [$VERSION] (pre-release)/")
+          fi
+          if [ -z "$NOTES" ]; then
+            echo "::error::hub/CHANGELOG.md in b4 ref '$DESCRIBE' has no '## [$BASE]' block; rename [Unreleased] to it before releasing"
             exit 1
           fi
           {

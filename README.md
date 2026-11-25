@@ -200,14 +200,15 @@ sudo -u b4hub b4hub moderate --data /var/lib/b4hub list
 
 ## Publishing a release
 
-1. Add the entry for the new version at the top of
+1. In the b4 repository, rename `## [Unreleased]` in
    [`hub/CHANGELOG.md`](https://github.com/DanielLavrushin/b4/blob/main/hub/CHANGELOG.md)
-   in the b4 repository and merge it.
+   to `## [x.y.z] - YYYY-MM-DD`, add an empty `## [Unreleased]` above it and merge it.
 2. Run the [Release workflow](https://github.com/DanielLavrushin/b4hub/actions/workflows/release.yml)
    in this repository with the version and the b4 ref to build from, normally `main`. It runs
    the hub tests, builds both tarballs, pushes the images and publishes the release here with
    the changelog entry and the b4 commit it was built from. A version that is already released
-   or has no changelog entry is refused. A draft run builds everything and publishes nothing.
+   or has no changelog block is refused; a pre-release without one takes the `[Unreleased]`
+   block. A draft run builds everything and publishes nothing.
 
 The workflow needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets in this repository;
 `ghcr.io` is pushed with the workflow's own token, so the `b4hub` package must belong to this
